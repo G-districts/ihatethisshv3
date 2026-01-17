@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Parent Emails</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;margin:0;background:#0b1020;color:#e8ecff}
+    header{position:sticky;top:0;background:#0b1020;border-bottom:1px solid rgba(255,255,255,.08);padding:14px 16px;z-index:10}
+    .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.12);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.04)}
+    .btn{cursor:pointer;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e8ecff;padding:8px 12px;border-radius:10px;text-decoration:none}
+    .btn:hover{background:rgba(255,255,255,.10)}
+    .muted{opacity:.8}
+    .card{max-width:1100px;margin:16px auto;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:16px;padding:14px}
+    table{width:100%;border-collapse:separate;border-spacing:0 10px}
+    td{vertical-align:top}
+    input{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.22);color:#e8ecff;padding:10px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="row">
+        <div class="pill"><strong>Parent Emails</strong> <span class="muted">Class: {{ class_id }}</span></div>
+        <a class="btn" href="/teacher/class/{{ class_id }}">Back to class</a>
+        <a class="btn" href="/teacher/smtp">SMTP Settings</a>
+      </div>
+    </div>
+  </header>
+  <div class="wrap" style="padding:16px">
+    <div class="muted" style="margin-bottom:10px">Enter one or more emails per student (comma, space, or newline separated).</div>
+    <table>
+      <thead><tr><th>Student</th><th>Parent Emails</th><th></th></tr></thead>
+      <tbody>
+        {% for s in roster %}
+        <tr>
+          <td style="white-space:nowrap"><a href="/teacher/journal/{{ s }}?class_id={{ class_id }}">{{ s }}</a></td>
+          <td><input id="p_{{ loop.index }}" value="{{ (parents.get(s) or []) | join(', ') }}" placeholder="parent1@example.com, parent2@example.com" /></td>
+          <td style="width:120px"><button class="btn" onclick="save('{{ s }}','p_{{ loop.index }}')">Save</button></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div id="msg" class="muted" style="margin-top:12px"></div>
+  </div>
+  <script>
+    async function save(student, inputId){
+      const emails = document.getElementById(inputId).value;
+      const r = await fetch('/api/parents/set', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({student, emails})});
+      const j = await r.json().catch(()=>({}));
+      document.getElementById('msg').textContent = j.ok ? `Saved for ${student}` : (j.error || 'Failed');
+    }
+  </script>
+</body>
+</html>
